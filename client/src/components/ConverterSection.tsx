@@ -38,42 +38,22 @@ export default function ConverterSection() {
     setError("");
     setIsLoading(true);
     
-    // Simulate conversion process
-    setTimeout(() => {
-      const mockMarkdown = `# Sample Converted Content
+    try {
+      const response = await fetch('/api/convert', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ url }),
+      });
 
-This is a sample of what your converted Markdown would look like. The actual conversion would extract the main content from the webpage and format it as clean Markdown.
+      const data = await response.json();
 
-## Features Extracted
+      if (!response.ok) {
+        throw new Error(data.error || 'Conversion failed');
+      }
 
-- **Headings**: Properly formatted H1-H6 tags
-- **Paragraphs**: Clean text content without HTML noise
-- **Lists**: Both ordered and unordered lists
-- **Links**: Preserved as Markdown links
-- **Images**: Converted to Markdown image syntax
-- **Code blocks**: Syntax highlighted code sections
-
-## Sample Code Block
-
-\`\`\`javascript
-function convertToMarkdown(html) {
-  // This would be the actual conversion logic
-  return cleanMarkdown;
-}
-\`\`\`
-
-> This is a sample blockquote that would be preserved in the conversion.
-
-### Links and References
-
-- [Original URL](${url})
-- Generated on: ${new Date().toLocaleDateString()}
-
----
-
-*Note: This is mock content for demonstration purposes.*`;
-
-      setMarkdownContent(mockMarkdown);
+      setMarkdownContent(data.markdown);
       setIsLoading(false);
       setIsConverted(true);
       
@@ -81,7 +61,18 @@ function convertToMarkdown(html) {
         title: "Conversion Complete!",
         description: "Your webpage has been successfully converted to Markdown.",
       });
-    }, 2000);
+    } catch (error) {
+      setIsLoading(false);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to convert URL';
+      setError(errorMessage);
+      setTimeout(() => setError(""), 5000);
+      
+      toast({
+        title: "Conversion Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
   };
 
   const handleCopy = async () => {
